@@ -83,38 +83,44 @@ a{color:inherit;text-decoration:none}
 .foot a:hover{color:var(--gold)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.panel{transform:none!important}}
 
-/* ---------- 悬浮音乐播放器（缩小版，开场动画完全结束后淡入，0 渐变） ---------- */
+/* ---------- 悬浮音乐播放器（默认右下胶囊，动画结束后 2 秒缩为贴边圆盘，可拖动，0 渐变） ---------- */
 .music{
-  position:fixed;right:18px;bottom:18px;z-index:80;
+  position:fixed;left:0;top:0;z-index:80;
   display:flex;align-items:center;gap:9px;
-  padding:6px 14px 8px 6px;border-radius:999px;
+  width:220px;height:50px;padding:6px 14px 9px 6px;border-radius:999px;
   background:rgba(16,14,11,.72);
   border:1px solid rgba(255,215,110,.42);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,215,110,.08),
     0 14px 34px rgba(0,0,0,.72),0 0 22px rgba(255,215,110,.16);
   backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%);
-  color:var(--text);cursor:pointer;user-select:none;
+  color:var(--text);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
   opacity:0;transform:translateY(12px) scale(.92);pointer-events:none;
   transition:opacity .6s cubic-bezier(.16,1,.3,1),transform .6s cubic-bezier(.16,1,.3,1),
-    border-color .35s,box-shadow .35s,background .35s;
+    left .55s cubic-bezier(.16,1,.3,1),top .55s cubic-bezier(.16,1,.3,1),
+    width .55s cubic-bezier(.16,1,.3,1),height .55s cubic-bezier(.16,1,.3,1),
+    padding .55s cubic-bezier(.16,1,.3,1),border-color .35s,box-shadow .35s,background .35s;
 }
 .music.show{opacity:1;transform:none;pointer-events:auto}
 .music::before{
   content:"";position:absolute;left:20px;right:20px;top:0;height:1px;border-radius:999px;
-  background:rgba(255,240,195,.48);box-shadow:0 0 10px rgba(255,215,110,.45);
+  background:rgba(255,240,195,.48);box-shadow:0 0 10px rgba(255,215,110,.45);transition:opacity .3s;
 }
 .music.show:hover{transform:translateY(-2px);background:rgba(22,19,14,.8);border-color:rgba(255,226,140,.86);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.36),0 18px 40px rgba(0,0,0,.78),0 0 32px rgba(255,215,110,.3)}
-.music:active{transform:translateY(0) scale(.97)}
-.music.show.waiting{animation:music-hint 1.8s .9s ease-in-out infinite}
-@keyframes music-hint{
-  0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 14px 34px rgba(0,0,0,.72),0 0 18px rgba(255,215,110,.18)}
-  50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 14px 34px rgba(0,0,0,.72),0 0 34px rgba(255,215,110,.55)}
+.music.dragging{cursor:grabbing;transition:none;border-color:rgba(255,226,140,.95);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.36),0 20px 44px rgba(0,0,0,.85),0 0 40px rgba(255,215,110,.5)}
+.music.mini{
+  width:40px;height:40px;padding:0;gap:0;justify-content:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 28px rgba(0,0,0,.76),0 0 18px rgba(255,215,110,.18);
 }
+.music.mini:hover{transform:none;background:rgba(22,19,14,.86);border-color:rgba(255,226,140,.9);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.36),0 14px 34px rgba(0,0,0,.8),0 0 30px rgba(255,215,110,.36)}
+.music.mini::before{opacity:0}
 .music-disc{
   width:32px;height:32px;border-radius:50%;flex:none;position:relative;display:grid;place-items:center;
   background:#14120e;border:1px solid rgba(255,215,110,.62);
   box-shadow:inset 0 0 0 2px rgba(255,215,110,.06),0 0 12px rgba(255,215,110,.24);
+  transition:width .5s cubic-bezier(.16,1,.3,1),height .5s cubic-bezier(.16,1,.3,1);
 }
 .music-disc::before{
   content:"";position:absolute;inset:4px;border-radius:50%;border:1px solid rgba(255,215,110,.24);
@@ -130,12 +136,15 @@ a{color:inherit;text-decoration:none}
   filter:drop-shadow(0 0 5px rgba(255,215,110,.7));opacity:0;transition:opacity .25s}
 .music.playing .music-icon.pause{opacity:1}
 .music:not(.playing) .music-icon.play{opacity:1}
-.music-info{min-width:0;display:flex;flex-direction:column;gap:2px}
+.music-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow:hidden;transition:opacity .25s}
 .music-title{font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--text);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:114px}
-.music-sub{display:flex;align-items:center;gap:7px;font-size:8.5px;letter-spacing:.05em;color:var(--gold)}
-.music-time{font-variant-numeric:tabular-nums;color:rgba(255,223,160,.52);font-size:8px;letter-spacing:.02em}
-.music-bars{display:flex;align-items:flex-end;gap:2px;height:11px;margin-left:1px;flex:none}
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.music-sub{display:flex;align-items:center;gap:7px;font-size:8.5px;letter-spacing:.05em;color:var(--gold);
+  white-space:nowrap;overflow:hidden;flex-wrap:nowrap}
+#musicState{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.music-time{font-variant-numeric:tabular-nums;color:rgba(255,223,160,.52);font-size:8px;letter-spacing:.02em;
+  flex:none;white-space:nowrap}
+.music-bars{display:flex;align-items:flex-end;gap:2px;height:11px;margin-left:1px;flex:none;transition:opacity .25s}
 .music-bars i{width:1.8px;height:3px;border-radius:1px;background:var(--gold);opacity:.38;transition:height .2s}
 .music.playing .music-bars i{opacity:1;animation:bar .85s ease-in-out infinite}
 .music.playing .music-bars i:nth-child(2){animation-delay:.18s;animation-duration:1.05s}
@@ -143,14 +152,33 @@ a{color:inherit;text-decoration:none}
 .music.playing .music-bars i:nth-child(4){animation-delay:.1s;animation-duration:.95s}
 @keyframes bar{0%,100%{height:3px}50%{height:11px}}
 .music-prog{position:absolute;left:14px;right:14px;bottom:4px;height:1.5px;border-radius:2px;
-  background:rgba(255,255,255,.13)}
+  background:rgba(255,255,255,.13);transition:opacity .25s}
 .music-prog::before{content:"";display:block;height:100%;width:var(--p,0%);border-radius:2px;
   background:var(--gold);box-shadow:0 0 8px rgba(255,215,110,.9);transition:width .25s linear}
 .music-prog::after{content:"";position:absolute;left:var(--p,0%);top:50%;width:4px;height:4px;
   margin:-2px 0 0 -2px;border-radius:50%;background:var(--gold-hi);
   box-shadow:0 0 7px 2px rgba(255,215,110,.9);transition:left .25s linear}
-@media (max-width:420px){.music{right:12px;bottom:12px;padding:5px 12px 7px 5px;border-radius:999px}.music-title{max-width:88px}.music-time{display:none}}
-@media (prefers-reduced-motion:reduce){.music.show.waiting{animation:none!important}.music.playing .music-disc,.music.playing .music-bars i{animation:none!important}}
+.music-ring{position:absolute;inset:0;width:40px;height:40px;transform:rotate(-90deg);
+  pointer-events:none;opacity:0;transition:opacity .3s}
+.music-ring circle{fill:none;stroke-width:1.6}
+.music-ring .r-bg{stroke:rgba(255,255,255,.1)}
+.music-ring .r-fg{stroke:var(--gold-hi);stroke-linecap:round;
+  stroke-dasharray:113.1;stroke-dashoffset:113.1;
+  filter:drop-shadow(0 0 4px rgba(255,215,110,.9));transition:stroke-dashoffset .3s linear}
+.music.info-anim .music-info,.music.info-anim .music-bars{
+  opacity:0;transform:translateX(10px);pointer-events:none;transition:opacity .18s,transform .18s;
+}
+.music.mini .music-info,.music.mini .music-bars{position:absolute;opacity:0;transform:translateX(10px);pointer-events:none}
+.music .music-info,.music .music-bars{transition:opacity .4s .12s cubic-bezier(.16,1,.3,1),transform .4s .12s cubic-bezier(.16,1,.3,1)}
+.music.mini .music-prog{opacity:0}
+.music.mini .music-ring{opacity:1}
+.music.mini-pop{animation:mini-pop .52s cubic-bezier(.2,1.3,.4,1)}
+@keyframes mini-pop{0%{transform:scale(1)}40%{transform:scale(.86)}72%{transform:scale(1.04)}100%{transform:scale(1)}}
+.music.full-pop{animation:full-pop .56s cubic-bezier(.2,1.2,.4,1)}
+@keyframes full-pop{0%{transform:scale(.84)}58%{transform:scale(1.05)}100%{transform:scale(1)}}
+@media (max-width:420px){.music{width:184px}.music-title{max-width:100%}.music-time{display:none}}
+@media (prefers-reduced-motion:reduce){.music,.music.dragging,.music-disc{transition:none!important}
+  .music.playing .music-disc,.music.playing .music-bars i{animation:none!important}}
 </style>
 </head>
 <body>
@@ -282,21 +310,19 @@ if (panel && !reduce) {
 }
 
 </script>
-<div class="music" id="music" role="button" tabindex="0" aria-label="背景音乐播放器" title="点击播放 / 暂停">
+<div class="music" id="music" role="button" tabindex="0" aria-label="背景音乐：点击播放或暂停，拖动可移动" title="点击播放/暂停 · 拖动可移动">
+  <svg class="music-ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="r-bg" cx="20" cy="20" r="18"/><circle class="r-fg" id="musicRing" cx="20" cy="20" r="18"/></svg>
   <div class="music-disc" aria-hidden="true">
     <svg class="music-icon play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
     <svg class="music-icon pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
   </div>
   <div class="music-info">
     <div class="music-title">Watch Me Work</div>
-    <div class="music-sub"><span id="musicState">载入音乐…</span><span class="music-time" id="musicTime">00:00 / 00:00</span></div>
+    <div class="music-sub"><span id="musicState">点击开启音乐</span><span class="music-time" id="musicTime">00:00 / 00:00</span></div>
   </div>
   <div class="music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="music-prog" aria-hidden="true"></div>
-</div>
-</div>
-
-<script>
+</div><script>
 /* ---------- 悬浮音乐播放器 ---------- */
 (() => {
   const audio = document.getElementById("bgm");
@@ -304,51 +330,49 @@ if (panel && !reduce) {
   const state = document.getElementById("musicState");
   const timeEl = document.getElementById("musicTime");
   const prog = box.querySelector(".music-prog");
-  const KEY = "xinfan_bgm_time";
+  const ring = document.getElementById("musicRing");
+  const KEY = "xinfan_bgm_time";       // sessionStorage：仅站内跳转续播
+  const NAV = "xinfan_bgm_nav";        // 站内跳转标记
+  const PFULL = "xinfan_music_full";   // localStorage：胶囊位置
+  const PMINI = "xinfan_music_mini";   // localStorage：贴边位置
   if (!audio || !box) return;
   audio.volume = 0.7;
 
-  const fmt = s => {
-    s = Math.max(0, Math.floor(s || 0));
-    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
-  };
-
-  /* 跨会话记住进度：刷新、关闭重开、换页都从上次位置接着播 */
+  /* 刷新/重新打开从头播；只有从主页点进功能页才续播 */
+  let isNav = false;
+  try { isNav = sessionStorage.getItem(NAV) === "1"; sessionStorage.removeItem(NAV); } catch(e) {}
   let savedT = 0;
-  try { savedT = parseFloat(localStorage.getItem(KEY) || "0") || 0; } catch(e) {}
-  let restored = savedT <= 0;   // 无历史进度时直接视为就绪
-  let seekTries = 0;
-  const done = () => { restored = true; };
+  try {
+    if (isNav) savedT = parseFloat(sessionStorage.getItem(KEY) || "0") || 0;
+    else sessionStorage.removeItem(KEY);
+  } catch(e) {}
+  if (!isNav) { try { audio.currentTime = 0; } catch(e) {} }
 
+  let restored = savedT <= 0, seekTries = 0;
+  const done = () => { restored = true; };
   const restore = () => {
     if (restored || !isFinite(audio.duration) || audio.duration <= 0) return;
-    if (savedT <= 0 || savedT >= audio.duration - 0.5) { done(); return; }
-    if (Math.abs(audio.currentTime - savedT) < 0.35) { done(); return; }
+    if (savedT <= 0 || savedT >= audio.duration - 0.5 || Math.abs(audio.currentTime - savedT) < 0.35) { done(); return; }
     if (seekTries >= 5) { done(); return; }
     try { audio.currentTime = savedT; seekTries++; } catch(e) {}
   };
   audio.addEventListener("seeked", () => {
     if (restored) return;
-    if (Math.abs(audio.currentTime - savedT) < 0.6) done();
-    else setTimeout(restore, 80);
+    if (Math.abs(audio.currentTime - savedT) < 0.6) done(); else setTimeout(restore, 80);
   });
   ["loadedmetadata","durationchange","canplay","playing"].forEach(ev => audio.addEventListener(ev, restore));
   if (audio.readyState >= 1) restore();
-
-  /* 恢复完成前绝不覆盖历史进度，防止刷新瞬间写入 0 */
-  const save = () => {
+  const saveProgress = () => {
     if (!restored) return;
-    if (audio.currentTime < 0.8 && savedT > 3) return;
-    try { localStorage.setItem(KEY, String(audio.currentTime)); savedT = audio.currentTime; } catch(e) {}
+    try { sessionStorage.setItem(KEY, String(audio.currentTime)); } catch(e) {}
   };
-
   if (savedT > 0) audio.pause();
   restore();
 
   const setState = playing => {
     box.classList.toggle("playing", playing);
     box.classList.toggle("waiting", !playing);
-    state.textContent = playing ? "正在播放 · 点击暂停" : "点击开启音乐";
+    if (state) state.textContent = playing ? "正在播放 · 点击暂停" : "点击开启音乐";
   };
   const attempt = () => {
     restore();
@@ -361,38 +385,135 @@ if (panel && !reduce) {
   audio.addEventListener("playing", () => setState(true));
   audio.addEventListener("pause", () => setState(false));
 
-  /* 浏览器拦截自动播放时，首次交互立即启动 */
+  /* 点站内页面链接时记录进度并打标记 */
+  document.addEventListener("click", e => {
+    const a = e.target && e.target.closest && e.target.closest("a[href]");
+    if (!a) return;
+    if (/^\.?\/?[\w-]+\.html(?:[?#].*)?$/.test(a.getAttribute("href") || "")) {
+      try { sessionStorage.setItem(KEY, String(audio.currentTime)); sessionStorage.setItem(NAV, "1"); } catch(err) {}
+    }
+  }, true);
+
+  /* 浏览器拦截自动播放时，首次交互解锁 */
   const unlock = () => { if (audio.paused) attempt(); };
   ["pointerdown","click","keydown","touchstart"].forEach(ev =>
     document.addEventListener(ev, unlock, {passive:true, once:true}));
 
-  box.addEventListener("click", e => {
-    e.stopPropagation();
-    if (audio.paused) attempt(); else { audio.pause(); save(); }
-  });
-  box.addEventListener("keydown", e => {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); box.click(); }
-  });
-
-  let last = 0;
+  const fmt = s => {
+    s = Math.max(0, Math.floor(s || 0));
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  };
+  const CIRC = 113.1;
   const sync = () => {
     if (!audio.duration) return;
-    prog.style.setProperty("--p", (audio.currentTime / audio.duration * 100).toFixed(2) + "%");
-    if (timeEl) timeEl.textContent = fmt(audio.currentTime) + " / " + fmt(audio.duration);
-    const now = Date.now();
-    if (now - last > 400) { last = now; save(); }
+    const pct = (audio.currentTime / audio.duration * 100).toFixed(2);
+    prog.style.setProperty("--p", pct + "%");
+    if (timeEl) timeEl.textContent = fmt(audio.currentTime);
+    if (ring) ring.style.strokeDashoffset = (CIRC * (1 - audio.currentTime / audio.duration)).toFixed(2);
+    saveProgress();
   };
   audio.addEventListener("timeupdate", sync);
   audio.addEventListener("loadedmetadata", sync);
-  audio.addEventListener("pause", save);
-  window.addEventListener("pagehide", save);
-  window.addEventListener("beforeunload", save);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") save(); });
+  audio.addEventListener("pause", saveProgress);
+  window.addEventListener("pagehide", saveProgress);
 
-  /* 等开场动画与 1.85s 爆闪（淡出至 2.40s）全部结束后再显示播放器；音乐本身仍从页面打开即播放 */
+  /* 定位：默认右下角胶囊，缩小后吸附屏幕边缘，拖动自由 */
+  const PAD = 4, MINI = 40;
+  const fullSize = [box.offsetWidth || 150, box.offsetHeight || 46];
+  const clamp = (x, y, w, h) => [
+    Math.min(Math.max(PAD, x), Math.max(PAD, innerWidth - w - PAD)),
+    Math.min(Math.max(PAD, y), Math.max(PAD, innerHeight - h - PAD))
+  ];
+  const place = (x, y, save) => {
+    const w = box.classList.contains("mini") ? MINI : fullSize[0];
+    const h = box.classList.contains("mini") ? MINI : fullSize[1];
+    const p = clamp(x, y, w, h);
+    box.style.left = p[0] + "px"; box.style.top = p[1] + "px";
+    if (save) { try { localStorage.setItem(box.classList.contains("mini") ? PMINI : PFULL, JSON.stringify(p)); } catch(e) {} }
+    return p;
+  };
+  const loadPos = k => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return (v && isFinite(v[0]) && isFinite(v[1])) ? v : null; } catch(e) { return null; } };
+  const defaultFull = () => [innerWidth - 18 - fullSize[0], innerHeight - 18 - fullSize[1]];
+  /* 吸附到最近的左/右边缘，保持当前高度，避开手机顶部状态栏与底部手势条 */
+  const snapEdge = (cx, cy) => place(cx < innerWidth / 2 ? PAD : innerWidth - MINI - PAD, cy - MINI / 2, true);
+  let fullPos = loadPos(PFULL) || defaultFull();
+  place(fullPos[0], fullPos[1], false);
+
+  let mini = false;
+  const pulse = cls => {
+    box.classList.remove("mini-pop", "full-pop");
+    void box.offsetWidth;
+    box.classList.add(cls);
+  };
+  box.addEventListener("animationend", e => {
+    if (e.animationName === "mini-pop" || e.animationName === "full-pop")
+      box.classList.remove("mini-pop", "full-pop");
+  });
+  const toMini = () => {
+    if (mini) return;
+    mini = true;
+    box.classList.add("mini", "info-anim");
+    const r = box.getBoundingClientRect();
+    snapEdge(r.left + r.width / 2, r.top + r.height / 2);
+    pulse("mini-pop");
+  };
+  const toFull = () => {
+    if (!mini) return;
+    mini = false;
+    box.classList.remove("mini", "info-anim");
+    fullPos = loadPos(PFULL) || defaultFull();
+    place(fullPos[0], fullPos[1], false);
+    pulse("full-pop");
+  };
+  window.addEventListener("resize", () => {
+    const r = box.getBoundingClientRect();
+    const p = mini ? snapEdge(r.left + r.width / 2, r.top + r.height / 2, false) : place(defaultFull()[0], defaultFull()[1], false);
+    if (mini) place(p[0], p[1], false);
+  });
+
+  const toggle = () => { if (audio.paused) attempt(); else audio.pause(); };
+  let dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0;
+  box.addEventListener("pointerdown", e => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.stopPropagation();
+    dragging = true; moved = false;
+    sx = e.clientX; sy = e.clientY;
+    const r = box.getBoundingClientRect(); ox = r.left; oy = r.top;
+    if (box.setPointerCapture) { try { box.setPointerCapture(e.pointerId); } catch(err) {} }
+  });
+  box.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!moved && Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+    if (!moved) { moved = true; box.classList.add("dragging"); }
+    place(ox + dx, oy + dy, false);
+  });
+  const endDrag = e => {
+    if (!dragging) return;
+    dragging = false;
+    box.classList.remove("dragging");
+    if (box.releasePointerCapture) { try { box.releasePointerCapture(e.pointerId); } catch(err) {} }
+    if (moved) {
+      const r = box.getBoundingClientRect();
+      if (mini) snapEdge(r.left + r.width / 2, r.top + r.height / 2);
+      else fullPos = place(r.left, r.top, true);
+    } else if (mini) toFull(); else toggle();
+  };
+  box.addEventListener("pointerup", endDrag);
+  box.addEventListener("pointercancel", endDrag);
+  box.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (mini) toFull(); else toggle(); }
+  });
+
+  /* 等开场动画与 1.85s 爆闪（淡出至 2.40s）全结束后显示胶囊；再过 2 秒缩成贴边圆盘 */
   const hasIntro = !!document.getElementById("intro");
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
-  setTimeout(() => box.classList.add("show"), reduced ? 80 : (hasIntro ? 2450 : 350));
-})();</script>
+  const showAt = reduced ? 80 : (hasIntro ? 2450 : 350);
+  setTimeout(() => {
+    box.classList.add("show");
+    if (!reduced) setTimeout(toMini, 2000);
+  }, showAt);
+})();
+</script>
 </body>
 </html>
