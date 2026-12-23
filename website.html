@@ -312,20 +312,38 @@ if (panel && !reduce) {
     s = Math.max(0, Math.floor(s || 0));
     return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
   };
-  const save = () => { try { localStorage.setItem(KEY, String(audio.currentTime)); } catch(e) {} };
 
-  /* 跨会话记住进度：关闭重开、换页、刷新都接着上次的位置播 */
-  let restored = false;
+  /* 跨会话记住进度：刷新、关闭重开、换页都从上次位置接着播 */
+  let savedT = 0;
+  try { savedT = parseFloat(localStorage.getItem(KEY) || "0") || 0; } catch(e) {}
+  let restored = savedT <= 0;   // 无历史进度时直接视为就绪
+  let seekTries = 0;
+  const done = () => { restored = true; };
+
   const restore = () => {
-    if (restored || !isFinite(audio.duration)) return;
-    try {
-      const t = parseFloat(localStorage.getItem(KEY) || "0");
-      if (t > 0 && t < audio.duration - 1) { audio.currentTime = t; restored = true; }
-    } catch(e) {}
+    if (restored || !isFinite(audio.duration) || audio.duration <= 0) return;
+    if (savedT <= 0 || savedT >= audio.duration - 0.5) { done(); return; }
+    if (Math.abs(audio.currentTime - savedT) < 0.35) { done(); return; }
+    if (seekTries >= 5) { done(); return; }
+    try { audio.currentTime = savedT; seekTries++; } catch(e) {}
   };
+  audio.addEventListener("seeked", () => {
+    if (restored) return;
+    if (Math.abs(audio.currentTime - savedT) < 0.6) done();
+    else setTimeout(restore, 80);
+  });
+  ["loadedmetadata","durationchange","canplay","playing"].forEach(ev => audio.addEventListener(ev, restore));
   if (audio.readyState >= 1) restore();
-  else audio.addEventListener("loadedmetadata", restore, {once:true});
-  audio.addEventListener("playing", restore, {once:true});
+
+  /* 恢复完成前绝不覆盖历史进度，防止刷新瞬间写入 0 */
+  const save = () => {
+    if (!restored) return;
+    if (audio.currentTime < 0.8 && savedT > 3) return;
+    try { localStorage.setItem(KEY, String(audio.currentTime)); savedT = audio.currentTime; } catch(e) {}
+  };
+
+  if (savedT > 0) audio.pause();
+  restore();
 
   const setState = playing => {
     box.classList.toggle("playing", playing);
@@ -333,6 +351,7 @@ if (panel && !reduce) {
     state.textContent = playing ? "正在播放 · 点击暂停" : "点击开启音乐";
   };
   const attempt = () => {
+    restore();
     const p = audio.play();
     if (p && p.then) p.then(() => setState(true)).catch(() => setState(false));
     else setState(!audio.paused);
@@ -361,11 +380,13 @@ if (panel && !reduce) {
     prog.style.setProperty("--p", (audio.currentTime / audio.duration * 100).toFixed(2) + "%");
     if (timeEl) timeEl.textContent = fmt(audio.currentTime) + " / " + fmt(audio.duration);
     const now = Date.now();
-    if (now - last > 800) { last = now; save(); }
+    if (now - last > 400) { last = now; save(); }
   };
   audio.addEventListener("timeupdate", sync);
   audio.addEventListener("loadedmetadata", sync);
+  audio.addEventListener("pause", save);
   window.addEventListener("pagehide", save);
+  window.addEventListener("beforeunload", save);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") save(); });
 
   /* 等开场动画与 1.85s 爆闪（淡出至 2.40s）全部结束后再显示播放器；音乐本身仍从页面打开即播放 */
