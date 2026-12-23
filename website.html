@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#070709" />
+<title>安全跳转 · 小磊玩机</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='32' fill='%23070709'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23ffd76e' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23ffd76e'/%3E%3C/svg%3E" />
+<style>
+:root{
+  --bg:#070709;--gold:#ffd76e;--gold-hi:#fff8dd;--gold-line:rgba(255,215,110,.92);
+  --gold-edge:rgba(255,215,110,.44);--glass:rgba(255,255,255,.042);
+  --glass-btn:rgba(255,255,255,.036);--glass-hover:rgba(255,255,255,.075);
+  --edge:rgba(255,255,255,.11);--edge-hi:rgba(255,255,255,.24);
+  --text:#f4f0e8;--text-dim:#a8a298;--text-foot:#6f6a61;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;display:flex;align-items:center;justify-content:center;padding:28px 18px;overflow:hidden}
+a{color:inherit;text-decoration:none}
+.stage{width:100%;max-width:396px;perspective:1100px;animation:enter .9s var(--ease) both}
+@keyframes enter{from{opacity:0;transform:translateY(22px) scale(.97);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
+.panel{position:relative;padding:46px 26px 26px;border-radius:30px;background:var(--glass);
+  border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge-hi),0 36px 90px rgba(0,0,0,.78);
+  backdrop-filter:blur(30px) saturate(140%);-webkit-backdrop-filter:blur(30px) saturate(140%);
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+  transition:transform .4s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+.rule{position:absolute;top:0;left:28px;right:28px;height:2px;background:var(--gold-line);box-shadow:0 0 16px rgba(255,215,110,.7);overflow:visible}
+.rule::after{content:"";position:absolute;top:-1px;left:-56px;width:56px;height:4px;border-radius:4px;
+  background:var(--gold-hi);box-shadow:0 0 20px 4px rgba(255,226,140,.95);animation:beam 6s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes beam{0%{left:-52px;opacity:0}12%{opacity:1}88%{opacity:1}100%{left:100%;opacity:0}}
+.specular{position:absolute;width:230px;height:230px;border-radius:50%;left:var(--mx,50%);top:var(--my,20%);
+  transform:translate(-50%,-50%);background:rgba(255,255,255,.09);filter:blur(40px);opacity:0;pointer-events:none;
+  transition:opacity .35s ease,background .2s ease,transform .45s var(--ease)}
+.panel.lit .specular{opacity:1}
+.panel.press .specular{background:rgba(255,232,170,.18);transform:translate(-50%,-50%) scale(1.28)}
+.ripple{position:absolute;width:110px;height:110px;border-radius:50%;left:var(--rx-px,50%);top:var(--ry-px,50%);
+  transform:translate(-50%,-50%) scale(.25);background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,232,160,.5);box-shadow:0 0 26px 5px rgba(255,215,110,.24);pointer-events:none;
+  animation:ripple .75s var(--ease) forwards}
+@keyframes ripple{0%{opacity:.95;transform:translate(-50%,-50%) scale(.25)}100%{opacity:0;transform:translate(-50%,-50%) scale(2.5)}}
+
+.eyebrow{font-size:11px;letter-spacing:.22em;color:var(--gold);text-align:center;font-weight:600;animation:soft .8s .2s var(--ease) both}
+.title{margin:10px 0 6px;text-align:center;font-size:27px;font-weight:700;letter-spacing:.1em;color:var(--gold);
+  text-shadow:0 0 16px rgba(255,215,110,.68),0 0 38px rgba(255,196,70,.32);animation:soft .8s .3s var(--ease) both}
+.sub{margin:0;text-align:center;font-size:12.5px;color:var(--text-dim);line-height:1.7;animation:soft .8s .4s var(--ease) both}
+@keyframes soft{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.timer{width:146px;height:146px;margin:26px auto 20px;position:relative;display:grid;place-items:center;animation:pop .9s .45s var(--ease) both}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+.timer svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.timer .num{font-size:46px;font-weight:700;color:var(--gold);letter-spacing:0;line-height:1;
+  text-shadow:0 0 20px rgba(255,215,110,.8),0 0 44px rgba(255,196,70,.4)}
+.timer .num.tick{animation:numtick .35s var(--ease)}
+@keyframes numtick{0%{transform:scale(1.35);opacity:.4}100%{transform:scale(1);opacity:1}}
+.timer .unit{position:absolute;bottom:22px;font-size:10.5px;letter-spacing:.16em;color:var(--text-foot)}
+
+.target{padding:12px 14px;border-radius:14px;background:var(--glass-btn);border:1px solid var(--gold-edge);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);text-align:center;margin-bottom:20px;animation:soft .8s .6s var(--ease) both}
+.target-label{font-size:10.5px;letter-spacing:.12em;color:var(--text-foot);margin-bottom:5px}
+.target-url{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint{margin:0 0 18px;text-align:center;font-size:11.5px;color:var(--text-foot);line-height:1.6;min-height:18px}
+.actions{display:flex;flex-direction:column;gap:10px}
+.btn{height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:14.5px;font-weight:600;letter-spacing:.05em;position:relative;overflow:hidden;
+  transition:transform .35s var(--ease),background .35s,border-color .35s,box-shadow .35s}
+.btn svg{width:17px;height:17px;stroke:var(--gold)}
+.btn::before{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:34%;background:rgba(255,255,255,.065);
+  transform:translateX(-160%) skewX(-20deg);transition:transform .8s var(--ease);pointer-events:none}
+.btn:hover::before{transform:translateX(420%) skewX(-20deg)}
+.btn-primary{background:rgba(255,215,110,.12);border:1px solid rgba(255,226,140,.9);color:var(--gold-hi);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 0 24px rgba(255,215,110,.2)}
+.btn-primary:hover{transform:translateY(-2px);background:rgba(255,215,110,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 0 32px rgba(255,215,110,.36)}
+.btn-ghost{background:var(--glass-btn);border:1px solid var(--gold-edge);color:var(--text-dim);font-size:13px;height:44px}
+.btn-ghost:hover{transform:translateY(-1px);color:var(--text);border-color:rgba(255,226,140,.7)}
+.foot{margin-top:22px;padding-top:14px;border-top:1px solid rgba(255,255,255,.07);text-align:center;font-size:11px;
+  letter-spacing:.06em;color:var(--text-foot)}
+.foot a{color:var(--text-dim);transition:color .25s}
+.foot a:hover{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.panel{transform:none!important}}
+
+/* ---------- 悬浮音乐播放器（缩小版，开场动画完全结束后淡入，0 渐变） ---------- */
+.music{
+  position:fixed;right:18px;bottom:18px;z-index:80;
+  display:flex;align-items:center;gap:9px;
+  padding:6px 14px 8px 6px;border-radius:999px;
+  background:rgba(16,14,11,.72);
+  border:1px solid rgba(255,215,110,.42);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,215,110,.08),
+    0 14px 34px rgba(0,0,0,.72),0 0 22px rgba(255,215,110,.16);
+  backdrop-filter:blur(26px) saturate(155%);-webkit-backdrop-filter:blur(26px) saturate(155%);
+  color:var(--text);cursor:pointer;user-select:none;
+  opacity:0;transform:translateY(12px) scale(.92);pointer-events:none;
+  transition:opacity .6s cubic-bezier(.16,1,.3,1),transform .6s cubic-bezier(.16,1,.3,1),
+    border-color .35s,box-shadow .35s,background .35s;
+}
+.music.show{opacity:1;transform:none;pointer-events:auto}
+.music::before{
+  content:"";position:absolute;left:20px;right:20px;top:0;height:1px;border-radius:999px;
+  background:rgba(255,240,195,.48);box-shadow:0 0 10px rgba(255,215,110,.45);
+}
+.music.show:hover{transform:translateY(-2px);background:rgba(22,19,14,.8);border-color:rgba(255,226,140,.86);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.36),0 18px 40px rgba(0,0,0,.78),0 0 32px rgba(255,215,110,.3)}
+.music:active{transform:translateY(0) scale(.97)}
+.music.show.waiting{animation:music-hint 1.8s .9s ease-in-out infinite}
+@keyframes music-hint{
+  0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 14px 34px rgba(0,0,0,.72),0 0 18px rgba(255,215,110,.18)}
+  50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 14px 34px rgba(0,0,0,.72),0 0 34px rgba(255,215,110,.55)}
+}
+.music-disc{
+  width:32px;height:32px;border-radius:50%;flex:none;position:relative;display:grid;place-items:center;
+  background:#14120e;border:1px solid rgba(255,215,110,.62);
+  box-shadow:inset 0 0 0 2px rgba(255,215,110,.06),0 0 12px rgba(255,215,110,.24);
+}
+.music-disc::before{
+  content:"";position:absolute;inset:4px;border-radius:50%;border:1px solid rgba(255,215,110,.24);
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.025),inset 0 0 0 4px rgba(255,215,110,.08);
+}
+.music-disc::after{
+  content:"";position:absolute;top:2px;left:50%;width:2.5px;height:2.5px;margin-left:-1.25px;border-radius:50%;
+  background:var(--gold-hi);box-shadow:0 0 7px 2px rgba(255,215,110,.9);
+}
+.music.playing .music-disc{animation:disc 3.2s linear infinite}
+@keyframes disc{to{transform:rotate(360deg)}}
+.music-icon{position:relative;z-index:1;width:11px;height:11px;fill:var(--gold-hi);
+  filter:drop-shadow(0 0 5px rgba(255,215,110,.7));opacity:0;transition:opacity .25s}
+.music.playing .music-icon.pause{opacity:1}
+.music:not(.playing) .music-icon.play{opacity:1}
+.music-info{min-width:0;display:flex;flex-direction:column;gap:2px}
+.music-title{font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:114px}
+.music-sub{display:flex;align-items:center;gap:7px;font-size:8.5px;letter-spacing:.05em;color:var(--gold)}
+.music-time{font-variant-numeric:tabular-nums;color:rgba(255,223,160,.52);font-size:8px;letter-spacing:.02em}
+.music-bars{display:flex;align-items:flex-end;gap:2px;height:11px;margin-left:1px;flex:none}
+.music-bars i{width:1.8px;height:3px;border-radius:1px;background:var(--gold);opacity:.38;transition:height .2s}
+.music.playing .music-bars i{opacity:1;animation:bar .85s ease-in-out infinite}
+.music.playing .music-bars i:nth-child(2){animation-delay:.18s;animation-duration:1.05s}
+.music.playing .music-bars i:nth-child(3){animation-delay:.36s;animation-duration:.75s}
+.music.playing .music-bars i:nth-child(4){animation-delay:.1s;animation-duration:.95s}
+@keyframes bar{0%,100%{height:3px}50%{height:11px}}
+.music-prog{position:absolute;left:14px;right:14px;bottom:4px;height:1.5px;border-radius:2px;
+  background:rgba(255,255,255,.13)}
+.music-prog::before{content:"";display:block;height:100%;width:var(--p,0%);border-radius:2px;
+  background:var(--gold);box-shadow:0 0 8px rgba(255,215,110,.9);transition:width .25s linear}
+.music-prog::after{content:"";position:absolute;left:var(--p,0%);top:50%;width:4px;height:4px;
+  margin:-2px 0 0 -2px;border-radius:50%;background:var(--gold-hi);
+  box-shadow:0 0 7px 2px rgba(255,215,110,.9);transition:left .25s linear}
+@media (max-width:420px){.music{right:12px;bottom:12px;padding:5px 12px 7px 5px;border-radius:999px}.music-title{max-width:88px}.music-time{display:none}}
+@media (prefers-reduced-motion:reduce){.music.show.waiting{animation:none!important}.music.playing .music-disc,.music.playing .music-bars i{animation:none!important}}
+</style>
+</head>
+<body>
+<audio id="bgm" src="./bgm.mp3" autoplay loop preload="auto" playsinline></audio>
+<script>const _bp=document.getElementById("bgm").play();if(_bp&&_bp.catch)_bp.catch(()=>{});
+</script>
+
+<div class="stage">
+<main class="panel" id="panel">
+  <div class="rule" aria-hidden="true"></div>
+  <div class="specular" aria-hidden="true"></div>
+
+  <div class="eyebrow">SECURE REDIRECT</div>
+  <h1 class="title">安全跳转中</h1>
+  <p class="sub">为防止误入陌生站点，请确认下方网址后继续</p>
+
+  <div class="timer" aria-live="polite">
+    <svg viewBox="0 0 146 146" aria-hidden="true">
+      <circle cx="73" cy="73" r="66" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="2.5"/>
+      <circle id="prog" cx="73" cy="73" r="66" fill="none" stroke="#ffd76e" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="414.69" stroke-dashoffset="0"/>
+    </svg>
+    <div class="num" id="num">3</div>
+    <div class="unit">秒后自动前往</div>
+  </div>
+
+  <div class="target">
+    <div class="target-label">目标网址</div>
+    <div class="target-url" id="targetUrl"></div>
+  </div>
+  <p class="hint" id="hint">倒计时结束后将自动打开该网站</p>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="goBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>
+      立即前往
+    </button>
+    <button class="btn btn-ghost" id="cancelBtn">取消跳转</button>
+  </div>
+
+  <div class="foot">本站由 <strong>凡星科技</strong> 提供技术支持 · <a href="./index.html">返回主页</a></div>
+</main>
+</div>
+
+<script>
+/* ★ 修改目标网址与倒计时秒数即可 ★ */
+const TARGET = "https://小鑫.xyz";
+const SECONDS = 3;
+
+const CIRC = 2 * Math.PI * 66;
+const num = document.getElementById("num");
+const prog = document.getElementById("prog");
+const hint = document.getElementById("hint");
+let raf = 0, cancelled = false, lastShown = SECONDS;
+const rafFn = window.requestAnimationFrame || (cb => setTimeout(() => cb(performance.now()), 16));
+const cancelFn = window.cancelAnimationFrame || clearTimeout;
+
+document.getElementById("targetUrl").textContent = TARGET.replace(/^https?:\/\//, "").replace(/\/$/, "");
+document.getElementById("targetUrl").title = TARGET;
+
+function go(){ cancelFn(raf); location.replace(new URL(TARGET).href); }
+function tick(now){
+  if(cancelled) return;
+  const elapsed = (now - start) / 1000;
+  const left = Math.max(0, SECONDS - elapsed);
+  const shown = Math.ceil(left);
+  if(shown !== lastShown){
+    lastShown = shown;
+    num.textContent = shown;
+    num.classList.remove("tick"); void num.offsetWidth; num.classList.add("tick");
+  }
+  prog.style.strokeDashoffset = (CIRC * Math.min(1, elapsed / SECONDS)).toFixed(2);
+  if(left <= 0){ go(); return; }
+  raf = rafFn(tick);
+}
+const start = performance.now();
+raf = rafFn(tick);
+
+document.getElementById("goBtn").addEventListener("click", go);
+document.getElementById("cancelBtn").addEventListener("click", () => {
+  cancelled = true; cancelFn(raf);
+  hint.textContent = "已取消自动跳转，可点击上方按钮手动前往";
+  prog.style.strokeDashoffset = CIRC;
+});
+
+/* 液态玻璃光斑与按动波纹 */
+const panel = document.getElementById("panel");
+const fine = window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches;
+const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+if(fine && !reduce){
+  panel.addEventListener("pointermove", e => {
+    const r = panel.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    panel.style.setProperty("--mx", x + "px"); panel.style.setProperty("--my", y + "px");
+    panel.style.setProperty("--rx", ((0.5 - y / r.height) * 3).toFixed(2) + "deg");
+    panel.style.setProperty("--ry", ((x / r.width - 0.5) * 3).toFixed(2) + "deg");
+    panel.classList.add("lit");
+  });
+  panel.addEventListener("pointerleave", () => {
+    panel.style.setProperty("--rx", "0deg"); panel.style.setProperty("--ry", "0deg");
+    panel.classList.remove("lit", "press");
+  });
+}
+if(!reduce){
+  panel.addEventListener("pointerdown", e => {
+    const r = panel.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if(fine){ panel.style.setProperty("--mx", x + "px"); panel.style.setProperty("--my", y + "px"); panel.classList.add("lit", "press"); }
+    const rp = document.createElement("span"); rp.className = "ripple";
+    rp.style.setProperty("--rx-px", x + "px"); rp.style.setProperty("--ry-px", y + "px");
+    panel.appendChild(rp); rp.addEventListener("animationend", () => rp.remove(), {once:true});
+  });
+  const release = () => panel.classList.remove("press");
+  panel.addEventListener("pointerup", release);
+  panel.addEventListener("pointercancel", release);
+}
+
+</script>
+<div class="music" id="music" role="button" tabindex="0" aria-label="背景音乐播放器" title="点击播放 / 暂停">
+  <div class="music-disc" aria-hidden="true">
+    <svg class="music-icon play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    <svg class="music-icon pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+  </div>
+  <div class="music-info">
+    <div class="music-title">Watch Me Work</div>
+    <div class="music-sub"><span id="musicState">载入音乐…</span><span class="music-time" id="musicTime">00:00 / 00:00</span></div>
+  </div>
+  <div class="music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="music-prog" aria-hidden="true"></div>
+</div>
+</div>
+
+<script>
+/* ---------- 悬浮音乐播放器 ---------- */
+(() => {
+  const audio = document.getElementById("bgm");
+  const box = document.getElementById("music");
+  const state = document.getElementById("musicState");
+  const timeEl = document.getElementById("musicTime");
+  const prog = box.querySelector(".music-prog");
+  const KEY = "xinfan_bgm_time";
+  if (!audio || !box) return;
+  audio.volume = 0.7;
+
+  const fmt = s => {
+    s = Math.max(0, Math.floor(s || 0));
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  };
+  const restore = () => {
+    try {
+      const t = parseFloat(sessionStorage.getItem(KEY) || "0");
+      if (t > 0 && isFinite(audio.duration) && t < audio.duration - 1) audio.currentTime = t;
+    } catch(e) {}
+  };
+  if (audio.readyState >= 1) restore();
+  else audio.addEventListener("loadedmetadata", restore, {once:true});
+
+  const setState = playing => {
+    box.classList.toggle("playing", playing);
+    box.classList.toggle("waiting", !playing);
+    state.textContent = playing ? "正在播放 · 点击暂停" : "点击开启音乐";
+  };
+  const attempt = () => {
+    const p = audio.play();
+    if (p && p.then) p.then(() => setState(true)).catch(() => setState(false));
+    else setState(!audio.paused);
+  };
+  attempt();
+  setState(!audio.paused);
+  audio.addEventListener("playing", () => setState(true));
+  audio.addEventListener("pause", () => setState(false));
+
+  /* 浏览器拦截自动播放时，首次交互立即启动 */
+  const unlock = () => { if (audio.paused) attempt(); };
+  ["pointerdown","click","keydown","touchstart"].forEach(ev =>
+    document.addEventListener(ev, unlock, {passive:true, once:true}));
+
+  box.addEventListener("click", e => {
+    e.stopPropagation();
+    if (audio.paused) attempt(); else audio.pause();
+  });
+  box.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); box.click(); }
+  });
+
+  let last = 0;
+  const sync = () => {
+    if (!audio.duration) return;
+    prog.style.setProperty("--p", (audio.currentTime / audio.duration * 100).toFixed(2) + "%");
+    if (timeEl) timeEl.textContent = fmt(audio.currentTime) + " / " + fmt(audio.duration);
+    const now = Date.now();
+    if (now - last > 1500) { last = now; try { sessionStorage.setItem(KEY, String(audio.currentTime)); } catch(e) {} }
+  };
+  audio.addEventListener("timeupdate", sync);
+  audio.addEventListener("loadedmetadata", sync);
+  window.addEventListener("pagehide", () => { try { sessionStorage.setItem(KEY, String(audio.currentTime)); } catch(e) {} });
+
+  /* 等开场动画与 1.85s 爆闪（淡出至 2.40s）全部结束后再显示播放器；音乐本身仍从页面打开即播放 */
+  const hasIntro = !!document.getElementById("intro");
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+  setTimeout(() => box.classList.add("show"), reduced ? 80 : (hasIntro ? 2450 : 350));
+})();</script>
+</body>
+</html>
