@@ -336,24 +336,50 @@ if(SITE.qrImage){
   document.getElementById("qrNote").textContent = svg ? "当前为示意二维码 · 上线前请替换为真实群二维码" : "二维码内容过长，请填写真实二维码图片";
 }
 
-/* 液态玻璃光斑与按动波纹 */
-const panel=document.getElementById("panel");
-const fine=window.matchMedia&&window.matchMedia("(hover:hover) and (pointer:fine)").matches;
-const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches;
-if(fine&&!reduce){
-  panel.addEventListener("pointermove",e=>{ const r=panel.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-    panel.style.setProperty("--mx",x+"px");panel.style.setProperty("--my",y+"px");
-    panel.style.setProperty("--rx",((0.5-y/r.height)*3).toFixed(2)+"deg");
-    panel.style.setProperty("--ry",((x/r.width-0.5)*3).toFixed(2)+"deg");panel.classList.add("lit"); });
-  panel.addEventListener("pointerleave",()=>{panel.style.setProperty("--rx","0deg");panel.style.setProperty("--ry","0deg");panel.classList.remove("lit","press");});
-}
-if(!reduce){
-  panel.addEventListener("pointerdown",e=>{ const r=panel.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-    if(fine){panel.style.setProperty("--mx",x+"px");panel.style.setProperty("--my",y+"px");panel.classList.add("lit","press");}
-    const rp=document.createElement("span");rp.className="ripple";rp.style.setProperty("--rx-px",x+"px");rp.style.setProperty("--ry-px",y+"px");
-    panel.appendChild(rp);rp.addEventListener("animationend",()=>rp.remove(),{once:true}); });
-  const release=()=>panel.classList.remove("press");
-  panel.addEventListener("pointerup",release);panel.addEventListener("pointercancel",release);
+/* 液态玻璃倾斜 + 反光光斑跟随 + 按动爆闪波纹（鼠标与手指均支持） */
+const panel = document.getElementById("panel");
+const fine = window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches;
+const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+if (panel && !reduce) {
+  const light = (e, press) => {
+    const r = panel.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    panel.style.setProperty("--mx", x + "px");
+    panel.style.setProperty("--my", y + "px");
+    const amp = fine ? 3 : 4.5;
+    panel.style.setProperty("--rx", ((0.5 - y / r.height) * amp).toFixed(2) + "deg");
+    panel.style.setProperty("--ry", ((x / r.width - 0.5) * amp).toFixed(2) + "deg");
+    panel.classList.add("lit");
+    if (press) panel.classList.add("press");
+  };
+  const reset = () => {
+    panel.style.setProperty("--rx", "0deg");
+    panel.style.setProperty("--ry", "0deg");
+    panel.classList.remove("lit", "press");
+  };
+  panel.addEventListener("pointermove", e => {
+    if (e.pointerType === "touch" && e.buttons === 0) return;
+    light(e, false);
+  });
+  panel.addEventListener("pointerleave", () => { if (fine) reset(); });
+  panel.addEventListener("pointerdown", e => {
+    light(e, true);
+    const r = panel.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const rp = document.createElement("span");
+    rp.className = "ripple";
+    rp.style.setProperty("--rx-px", x + "px");
+    rp.style.setProperty("--ry-px", y + "px");
+    panel.appendChild(rp);
+    rp.addEventListener("animationend", () => rp.remove(), {once:true});
+  });
+  const release = () => {
+    panel.classList.remove("press");
+    if (!fine) reset();
+  };
+  panel.addEventListener("pointerup", release);
+  panel.addEventListener("pointercancel", release);
+  document.addEventListener("pointerup", release, {passive:true});
 }
 
 </script>
@@ -387,14 +413,20 @@ if(!reduce){
     s = Math.max(0, Math.floor(s || 0));
     return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
   };
+  const save = () => { try { localStorage.setItem(KEY, String(audio.currentTime)); } catch(e) {} };
+
+  /* 跨会话记住进度：关闭重开、换页、刷新都接着上次的位置播 */
+  let restored = false;
   const restore = () => {
+    if (restored || !isFinite(audio.duration)) return;
     try {
-      const t = parseFloat(sessionStorage.getItem(KEY) || "0");
-      if (t > 0 && isFinite(audio.duration) && t < audio.duration - 1) audio.currentTime = t;
+      const t = parseFloat(localStorage.getItem(KEY) || "0");
+      if (t > 0 && t < audio.duration - 1) { audio.currentTime = t; restored = true; }
     } catch(e) {}
   };
   if (audio.readyState >= 1) restore();
   else audio.addEventListener("loadedmetadata", restore, {once:true});
+  audio.addEventListener("playing", restore, {once:true});
 
   const setState = playing => {
     box.classList.toggle("playing", playing);
@@ -418,7 +450,7 @@ if(!reduce){
 
   box.addEventListener("click", e => {
     e.stopPropagation();
-    if (audio.paused) attempt(); else audio.pause();
+    if (audio.paused) attempt(); else { audio.pause(); save(); }
   });
   box.addEventListener("keydown", e => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); box.click(); }
@@ -430,11 +462,12 @@ if(!reduce){
     prog.style.setProperty("--p", (audio.currentTime / audio.duration * 100).toFixed(2) + "%");
     if (timeEl) timeEl.textContent = fmt(audio.currentTime) + " / " + fmt(audio.duration);
     const now = Date.now();
-    if (now - last > 1500) { last = now; try { sessionStorage.setItem(KEY, String(audio.currentTime)); } catch(e) {} }
+    if (now - last > 800) { last = now; save(); }
   };
   audio.addEventListener("timeupdate", sync);
   audio.addEventListener("loadedmetadata", sync);
-  window.addEventListener("pagehide", () => { try { sessionStorage.setItem(KEY, String(audio.currentTime)); } catch(e) {} });
+  window.addEventListener("pagehide", save);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") save(); });
 
   /* 等开场动画与 1.85s 爆闪（淡出至 2.40s）全部结束后再显示播放器；音乐本身仍从页面打开即播放 */
   const hasIntro = !!document.getElementById("intro");
