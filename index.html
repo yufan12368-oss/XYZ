@@ -538,7 +538,7 @@ a{color:inherit;text-decoration:none}
   <h1 class="name" id="name"></h1>
   <div class="address">永久发布页：<span id="domain"></span></div>
   <nav class="links" id="links" aria-label="发布入口"></nav>
-  <div class="foot" id="foot"></div>
+  <div class="foot">本站由 <strong>凡星科技</strong> 提供技术支持</div>
 </main>
 </div>
 
@@ -567,7 +567,7 @@ const CFG_KEY = "xinfan_admin_cfg";
 const AUTH_KEY = "xinfan_admin_auth";
 const DEFAULT_CFG = {
   seo: { title: "", description: "永久发布页", keywords: "" },
-  profile: { name: SITE.name, avatar: SITE.avatar, avatarText: SITE.avatarText, domain: SITE.domain, support: SITE.support },
+  profile: { name: SITE.name, avatar: SITE.avatar, avatarText: SITE.avatarText, domain: SITE.domain },
   buttons: [{ cat: "常用入口", items: SITE.links.map(l => ({ ...l })) }],
   files: [],
   music: { volume: 0.7, title: "Watch Me Work", show: true, autoMini: true }
@@ -579,7 +579,7 @@ const CFG = (() => {
     if (!c || typeof c !== "object") return d;
     return {
       seo: Object.assign({}, d.seo, c.seo || {}),
-      profile: Object.assign({}, d.profile, c.profile || {}),
+      profile: Object.assign({}, d.profile, c.profile || {}, { support: "凡星科技" }),
       buttons: Array.isArray(c.buttons) && c.buttons.length ? c.buttons : d.buttons,
       files: Array.isArray(c.files) ? c.files : [],
       music: Object.assign({}, d.music, c.music || {})
@@ -634,8 +634,6 @@ document.getElementById("links").innerHTML = FLAT_LINKS.map((l, i) => `
     <span>${esc(l.title)}</span>
   </a>`).join("");
 
-document.getElementById("foot").innerHTML =
-  `本站由 <strong>${esc(P.support)}</strong> 提供技术支持`;
 
 /* 液态玻璃倾斜 + 反光光斑跟随 + 按动爆闪波纹（鼠标悬停与手指触摸均支持） */
 const panel = document.getElementById("panel");

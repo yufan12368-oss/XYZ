@@ -203,7 +203,6 @@ button{cursor:pointer}
         </div>
         <div class="two">
           <div class="field"><label>显示域名（留空自动显示当前域名）</label><input id="pfDomain" /></div>
-          <div class="field"><label>技术支持署名</label><input id="pfSupport" /></div>
         </div>
         <div class="actions"><button class="btn primary" id="saveProfile">保存资料</button></div>
       </div>
@@ -292,7 +291,7 @@ const ICON_SVG = {
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DEF = {
   seo: { title:"", description:"永久发布页", keywords:"" },
-  profile: { name:"鑫凡", avatar:"", avatarText:"鑫", domain:"", support:"凡星科技" },
+  profile: { name:"鑫凡", avatar:"", avatarText:"鑫", domain:"" },
   buttons: [{cat:"常用入口",items:[
     {title:"进入最新官网",url:"./website.html",icon:"globe"},
     {title:"关注微信公众号",url:"./wechat.html",icon:"wechat"},
@@ -467,7 +466,6 @@ function fillForm() {
   document.getElementById("pfText").value = CFG.profile.avatarText || "";
   document.getElementById("pfAvatar").value = CFG.profile.avatar && !CFG.profile.avatar.startsWith("data:") ? CFG.profile.avatar : "";
   document.getElementById("pfDomain").value = CFG.profile.domain || "";
-  document.getElementById("pfSupport").value = CFG.profile.support || "";
   document.getElementById("musVol").value = CFG.music.volume ?? 0.7;
   document.getElementById("volVal").textContent = Math.round((CFG.music.volume ?? 0.7) * 100) + "%";
   document.getElementById("musTitle").value = CFG.music.title || "";
@@ -492,8 +490,7 @@ document.getElementById("saveProfile").addEventListener("click", () => {
     name: document.getElementById("pfName").value.trim() || "鑫凡",
     avatarText: document.getElementById("pfText").value.trim() || "鑫",
     avatar: avUrl || CFG.profile.avatar || "",
-    domain: document.getElementById("pfDomain").value.trim(),
-    support: document.getElementById("pfSupport").value.trim()
+    domain: document.getElementById("pfDomain").value.trim()
   });
   save("个人资料已保存");
 });
