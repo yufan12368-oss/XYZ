@@ -460,6 +460,34 @@ a{color:inherit;text-decoration:none}
 @media (max-width:420px){.music{width:184px}.music-title{max-width:100%}.music-time{display:none}}
 @media (prefers-reduced-motion:reduce){.music,.music.dragging,.music-disc{transition:none!important}
   .music.playing .music-disc,.music.playing .music-bars i{animation:none!important}}
+/* ---------- 隐藏后台手势与密码门禁（0 渐变） ---------- */
+.avatar-wrap{touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.avatar-wrap img{-webkit-touch-callout:none;-webkit-user-drag:none;pointer-events:none;user-select:none}
+.avatar-hold{position:absolute;left:-12px;top:-12px;width:140px;height:140px;transform:rotate(-90deg);
+  pointer-events:none;opacity:0;transition:opacity .18s;z-index:6}
+.avatar-wrap.holding .avatar-hold{opacity:1}
+.avatar-hold circle{fill:none;stroke-width:2.2}
+.avatar-hold .ah-bg{stroke:rgba(255,215,110,.16)}
+.avatar-hold .ah-fg{stroke:var(--gold-hi);stroke-linecap:round;stroke-dasharray:402.1;stroke-dashoffset:402.1;
+  filter:drop-shadow(0 0 6px rgba(255,215,110,.9))}
+.gate{position:fixed;inset:0;z-index:200;display:grid;place-items:center;
+  background:rgba(5,4,3,.86);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+  opacity:0;pointer-events:none;transition:opacity .3s}
+.gate.open{opacity:1;pointer-events:auto}
+.gate-box{width:min(320px,86vw);padding:28px 24px;border-radius:22px;text-align:center;
+  background:rgba(18,15,11,.94);border:1px solid rgba(255,215,110,.46);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.24),0 24px 60px rgba(0,0,0,.8),0 0 34px rgba(255,215,110,.2)}
+.gate-box.shake{animation:gate-shake .36s}
+@keyframes gate-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.gate-crown{font-size:22px;color:var(--gold-hi);margin-bottom:16px;text-shadow:0 0 14px rgba(255,215,110,.7)}
+.gate input{width:100%;height:44px;padding:0 14px;border-radius:12px;text-align:center;letter-spacing:.22em;
+  background:rgba(8,7,5,.9);border:1px solid rgba(255,215,110,.34);color:var(--text);
+  font-size:16px;outline:none;transition:border-color .25s}
+.gate input:focus{border-color:var(--gold-hi)}
+.gate button{width:100%;height:42px;margin-top:14px;border:0;border-radius:12px;cursor:pointer;
+  background:var(--gold);color:#120f08;font-size:14px;font-weight:700;letter-spacing:.08em;
+  transition:filter .2s,transform .2s}
+.gate button:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -505,6 +533,7 @@ a{color:inherit;text-decoration:none}
     <div class="spark s2" aria-hidden="true"></div>
     <div class="avatar-ring" aria-hidden="true"></div>
     <div class="avatar" id="avatar"></div>
+    <svg class="avatar-hold" viewBox="0 0 140 140" aria-hidden="true"><circle class="ah-bg" cx="70" cy="70" r="64"/><circle class="ah-fg" id="ahFg" cx="70" cy="70" r="64"/></svg>
   </div>
   <h1 class="name" id="name"></h1>
   <div class="address">永久发布页：<span id="domain"></span></div>
@@ -533,6 +562,33 @@ const SITE = {
   ]
 };
 
+/* ---------- 后台配置（localStorage 持久化，静态站本机生效） ---------- */
+const CFG_KEY = "xinfan_admin_cfg";
+const PWD_KEY = "xinfan_admin_pwd";
+const AUTH_KEY = "xinfan_admin_auth";
+const DEFAULT_CFG = {
+  seo: { title: "", description: "永久发布页", keywords: "" },
+  profile: { name: SITE.name, avatar: SITE.avatar, avatarText: SITE.avatarText, domain: SITE.domain, support: SITE.support },
+  buttons: [{ cat: "常用入口", items: SITE.links.map(l => ({ ...l })) }],
+  files: [],
+  music: { volume: 0.7, title: "Watch Me Work", show: true, autoMini: true }
+};
+const CFG = (() => {
+  const d = DEFAULT_CFG;
+  try {
+    const c = JSON.parse(localStorage.getItem(CFG_KEY) || "null");
+    if (!c || typeof c !== "object") return d;
+    return {
+      seo: Object.assign({}, d.seo, c.seo || {}),
+      profile: Object.assign({}, d.profile, c.profile || {}),
+      buttons: Array.isArray(c.buttons) && c.buttons.length ? c.buttons : d.buttons,
+      files: Array.isArray(c.files) ? c.files : [],
+      music: Object.assign({}, d.music, c.music || {})
+    };
+  } catch (e) { return d; }
+})();
+try { if (!localStorage.getItem(CFG_KEY)) localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch (e) {}
+
 const ICONS = {
   globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/>',
@@ -551,27 +607,36 @@ const ICONS = {
 };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-document.title = SITE.name + " · 永久发布页";
+const P = CFG.profile;
+document.title = CFG.seo.title || (P.name + " · 永久发布页");
+const md = document.querySelector('meta[name="description"]');
+if (md && CFG.seo.description) md.content = CFG.seo.description;
+if (CFG.seo.keywords) {
+  let mk = document.querySelector('meta[name="keywords"]');
+  if (!mk) { mk = document.createElement("meta"); mk.name = "keywords"; document.head.appendChild(mk); }
+  mk.content = CFG.seo.keywords;
+}
 document.getElementById("name").innerHTML =
-  [...SITE.name].map((ch, i) => `<span style="--i:${i}">${esc(ch)}</span>`).join("");
+  [...P.name].map((ch, i) => `<span style="--i:${i}">${esc(ch)}</span>`).join("");
 document.getElementById("domain").textContent =
-  SITE.domain || location.host || location.href.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  P.domain || location.host || location.href.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
 const avatar = document.getElementById("avatar");
-if (SITE.avatar) {
-  avatar.innerHTML = `<img src="${esc(SITE.avatar)}" alt="${esc(SITE.name)}" onerror="this.remove();this.parentElement.textContent='${esc(SITE.avatarText || SITE.name.charAt(0))}'">`;
+if (P.avatar) {
+  avatar.innerHTML = `<img src="${esc(P.avatar)}" alt="${esc(P.name)}" onerror="this.remove();this.parentElement.textContent='${esc(P.avatarText || P.name.charAt(0))}'">`;
 } else {
-  avatar.textContent = SITE.avatarText || SITE.name.charAt(0);
+  avatar.textContent = P.avatarText || P.name.charAt(0);
 }
 
-document.getElementById("links").innerHTML = SITE.links.map((l, i) => `
+const FLAT_LINKS = CFG.buttons.flatMap(g => (g.items || []).filter(l => l && l.title));
+document.getElementById("links").innerHTML = FLAT_LINKS.map((l, i) => `
   <a class="link" href="${esc(l.url)}" style="--n:${i}">
     <svg viewBox="0 0 24 24" fill="none" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${ICONS[l.icon] || ICONS.link}</svg>
     <span>${esc(l.title)}</span>
   </a>`).join("");
 
 document.getElementById("foot").innerHTML =
-  `本站由 <strong>${esc(SITE.support)}</strong> 提供技术支持`;
+  `本站由 <strong>${esc(P.support)}</strong> 提供技术支持`;
 
 /* 液态玻璃倾斜 + 反光光斑跟随 + 按动爆闪波纹（鼠标悬停与手指触摸均支持） */
 const panel = document.getElementById("panel");
@@ -677,7 +742,10 @@ if (reduce || !intro) {
   const PFULL = "xinfan_music_full";   // localStorage：胶囊位置
   const PMINI = "xinfan_music_mini";   // localStorage：贴边位置
   if (!audio || !box) return;
-  audio.volume = 0.7;
+  const titleEl = box.querySelector(".music-title");
+  if (titleEl && CFG.music && CFG.music.title) titleEl.textContent = CFG.music.title;
+  audio.volume = (CFG.music && typeof CFG.music.volume === "number")
+    ? Math.min(1, Math.max(0, CFG.music.volume)) : 0.7;
 
   /* 刷新/重新打开从头播；只有从主页点进功能页才续播 */
   let isNav = false;
@@ -851,9 +919,78 @@ if (reduce || !intro) {
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion:reduce)").matches;
   const showAt = reduced ? 80 : (hasIntro ? 2450 : 350);
   setTimeout(() => {
-    box.classList.add("show");
-    if (!reduced) setTimeout(toMini, 2000);
+    if (!CFG.music || CFG.music.show !== false) box.classList.add("show");
+    if (!reduced && (!CFG.music || CFG.music.autoMini !== false)) setTimeout(toMini, 2000);
   }, showAt);
+})();
+</script>
+<div class="gate" id="gate" aria-hidden="true">
+  <div class="gate-box" id="gateBox">
+    <div class="gate-crown" aria-hidden="true">♛</div>
+    <input id="gatePwd" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="密码" />
+    <button id="gateOk" type="button">进入</button>
+  </div>
+</div>
+<script>
+/* ---------- 头像快速三击 + 第 3 下长按 5 秒进入后台 ---------- */
+(() => {
+  const av = document.querySelector(".avatar-wrap");
+  const fg = document.getElementById("ahFg");
+  const gate = document.getElementById("gate");
+  const box = document.getElementById("gateBox");
+  const inp = document.getElementById("gatePwd");
+  const ok = document.getElementById("gateOk");
+  if (!av || !gate) return;
+  const FAST = 550, HOLD = 5000, CIRC = 402.1;
+  let taps = 0, last = 0, holding = false, t0 = 0, raf = 0, timer = 0;
+  const prog = p => { if (fg) fg.style.strokeDashoffset = (CIRC * (1 - Math.min(1, p))).toFixed(2); };
+  const cancel = () => {
+    holding = false; clearTimeout(timer); cancelAnimationFrame(raf);
+    av.classList.remove("holding"); taps = 0; prog(0);
+  };
+  const openGate = () => {
+    cancel();
+    gate.classList.add("open");
+    gate.setAttribute("aria-hidden", "false");
+    setTimeout(() => inp.focus(), 60);
+  };
+  av.addEventListener("pointerdown", e => {
+    if (e.button !== undefined && e.button !== 0) return;
+    const now = performance.now();
+    if (now - last > FAST) taps = 0;
+    last = now;
+    taps++;
+    if (taps < 3) return;
+    e.preventDefault();
+    if (av.setPointerCapture) { try { av.setPointerCapture(e.pointerId); } catch(err) {} }
+    holding = true; t0 = now;
+    av.classList.add("holding"); prog(0);
+    timer = setTimeout(openGate, HOLD);
+    const tick = () => {
+      if (!holding) return;
+      prog((performance.now() - t0) / HOLD);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }, {passive:false});
+  ["pointerup","pointercancel"].forEach(ev => av.addEventListener(ev, () => { if (holding) cancel(); }));
+  window.addEventListener("pointerup", () => { if (holding) cancel(); }, {passive:true});
+  const submit = () => {
+    let pwd = "Rjfb68";
+    try { pwd = localStorage.getItem(PWD_KEY) || "Rjfb68"; } catch(e) {}
+    if (inp.value === pwd) {
+      try { sessionStorage.setItem(AUTH_KEY, "1"); } catch(e) {}
+      location.href = "./admin.html";
+    } else {
+      box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+      inp.value = ""; inp.focus();
+    }
+  };
+  ok.addEventListener("click", submit);
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
+  gate.addEventListener("click", e => {
+    if (e.target === gate) { gate.classList.remove("open"); gate.setAttribute("aria-hidden", "true"); }
+  });
 })();
 </script>
 </body>

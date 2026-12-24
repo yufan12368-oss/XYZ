@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#070605" />
+<title>管理后台 · 鑫凡</title>
+<style>
+:root{
+  --bg:#070605; --side:#0c0a08; --panel:rgba(17,14,11,.88); --line:rgba(255,215,110,.22);
+  --gold:#ffd76e; --gold-hi:#fff0c3; --text:#f5ecd8; --muted:#a99670; --danger:#e26862;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
+  font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:rgba(255,215,110,.25);border-radius:6px}
+.admin{display:flex;min-height:100vh}
+/* ---------- 左侧栏 ---------- */
+.side{width:224px;flex:none;background:var(--side);border-right:1px solid rgba(255,215,110,.16);
+  padding:26px 14px 18px;display:flex;flex-direction:column;gap:8px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 12px 20px;color:var(--gold-hi);
+  font-size:17px;font-weight:700;letter-spacing:.04em}
+.brand .crown{font-size:20px;color:var(--gold);filter:drop-shadow(0 0 8px rgba(255,215,110,.65))}
+.nav{display:flex;flex-direction:column;gap:5px;flex:1}
+.nav button{display:flex;align-items:center;gap:11px;width:100%;padding:12px 13px;border:1px solid transparent;
+  border-radius:11px;background:transparent;color:#b9a887;font-size:14px;text-align:left;
+  transition:background .2s,color .2s,border-color .2s}
+.nav button svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.nav button:hover{background:rgba(255,215,110,.06);color:var(--text)}
+.nav button.active{background:rgba(255,215,110,.13);border-color:rgba(255,215,110,.36);
+  color:var(--gold-hi);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.side-foot{display:flex;flex-direction:column;gap:7px;padding-top:12px;border-top:1px solid rgba(255,215,110,.14)}
+.side-foot button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px;
+  border-radius:10px;font-size:13px;background:rgba(255,215,110,.06);border:1px solid rgba(255,215,110,.22)}
+.side-foot button:hover{background:rgba(255,215,110,.12)}
+.side-foot button.logout{color:var(--danger);border-color:rgba(226,104,98,.34);background:rgba(226,104,98,.08)}
+.side-foot button.logout:hover{background:rgba(226,104,98,.16)}
+/* ---------- 主区域 ---------- */
+.main{flex:1;min-width:0;padding:30px 34px 60px;max-width:1180px}
+.top{display:flex;align-items:center;gap:11px;margin-bottom:24px}
+.top .grid-ico{width:20px;height:20px;color:var(--gold);fill:none;stroke:currentColor;stroke-width:1.8}
+.top h1{margin:0;font-size:22px;color:var(--gold-hi);letter-spacing:.03em}
+.top .sub{margin-left:auto;font-size:12px;color:var(--muted)}
+.view{display:none;animation:fade .3s var(--ease) both}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 16px 38px rgba(0,0,0,.45);margin-bottom:18px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.card-head h2{margin:0;font-size:15px;color:var(--gold-hi);display:flex;align-items:center;gap:8px}
+.card-head .note{font-size:12px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:14px;padding:13px 14px;border-radius:11px;
+  background:rgba(10,9,7,.72);border:1px solid rgba(255,215,110,.13);margin-bottom:9px}
+.row .ico{width:26px;height:26px;flex:none;display:grid;place-items:center;color:var(--gold);
+  border-radius:8px;background:rgba(255,215,110,.09);border:1px solid rgba(255,215,110,.2)}
+.row .ico svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.row .label{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .url{color:var(--muted);font-size:12px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .ops{display:flex;gap:6px;flex:none}
+.mini-btn{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;
+  background:rgba(255,215,110,.07);border:1px solid rgba(255,215,110,.2);color:var(--gold)}
+.mini-btn.del{color:var(--danger);border-color:rgba(226,104,98,.28);background:rgba(226,104,98,.07)}
+.mini-btn:hover{background:rgba(255,215,110,.16)}
+.mini-btn.del:hover{background:rgba(226,104,98,.18)}
+.mini-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.btn{padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;border:1px solid rgba(255,215,110,.34);
+  background:rgba(255,215,110,.08);color:var(--gold-hi);transition:background .2s,transform .15s}
+.btn:hover{background:rgba(255,215,110,.16)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#15110a;
+  box-shadow:0 6px 20px rgba(255,215,110,.22)}
+.btn.primary:hover{background:var(--gold-hi)}
+.btn.danger{color:var(--danger);border-color:rgba(226,104,98,.35);background:rgba(226,104,98,.08)}
+.actions{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px;letter-spacing:.03em}
+.field input,.field textarea,.field select{width:100%;padding:11px 13px;border-radius:10px;
+  background:rgba(9,8,6,.9);border:1px solid rgba(255,215,110,.24);color:var(--text);
+  font-size:14px;outline:none;transition:border-color .2s}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--gold)}
+.field textarea{resize:vertical;min-height:76px}
+.field .hint{margin-top:6px;font-size:11px;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 14px;
+  border-radius:11px;background:rgba(10,9,7,.72);border:1px solid rgba(255,215,110,.13);margin-bottom:9px}
+.switch-row span{font-size:14px}
+.switch{position:relative;width:44px;height:24px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch i{position:absolute;inset:0;border-radius:999px;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,215,110,.24);transition:background .2s;cursor:pointer}
+.switch i::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;
+  background:#c8b99a;transition:transform .22s var(--ease),background .2s}
+.switch input:checked+i{background:rgba(255,215,110,.42)}
+.switch input:checked+i::after{transform:translateX(20px);background:var(--gold-hi)}
+.range{width:100%;accent-color:var(--gold)}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.file{background:rgba(10,9,7,.75);border:1px solid rgba(255,215,110,.18);border-radius:12px;padding:10px;text-align:center}
+.file img{width:100%;height:110px;object-fit:cover;border-radius:8px;background:#14110d;margin-bottom:8px}
+.file .fn{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file .fs{font-size:11px;color:var(--muted);margin:3px 0 8px}
+.file .ops{display:flex;gap:5px;justify-content:center}
+.file button{padding:5px 8px;font-size:11px;border-radius:7px;border:1px solid rgba(255,215,110,.24);
+  background:rgba(255,215,110,.08);color:var(--gold-hi)}
+.file button.del{color:var(--danger);border-color:rgba(226,104,98,.3)}
+/* ---------- 弹窗与门禁 ---------- */
+.modal,.gate{position:fixed;inset:0;z-index:120;display:grid;place-items:center;
+  background:rgba(4,3,2,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  opacity:0;pointer-events:none;transition:opacity .25s}
+.modal.open,.gate.open{opacity:1;pointer-events:auto}
+.box{width:min(440px,90vw);padding:24px;border-radius:18px;background:rgba(18,15,11,.96);
+  border:1px solid rgba(255,215,110,.44);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 24px 60px rgba(0,0,0,.8),0 0 34px rgba(255,215,110,.16)}
+.box h3{margin:0 0 18px;font-size:17px;color:var(--gold-hi)}
+.box.shake{animation:shake .36s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.gate .box{width:min(320px,86vw);text-align:center}
+.gate .crown{font-size:22px;color:var(--gold-hi);margin-bottom:16px;text-shadow:0 0 14px rgba(255,215,110,.7)}
+.gate input{width:100%;height:44px;padding:0 14px;border-radius:12px;text-align:center;letter-spacing:.22em;
+  background:rgba(8,7,5,.9);border:1px solid rgba(255,215,110,.34);color:var(--text);font-size:16px;outline:none}
+.gate input:focus{border-color:var(--gold-hi)}
+.gate .btn{width:100%;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);z-index:200;
+  padding:11px 20px;border-radius:999px;background:rgba(24,20,14,.96);border:1px solid rgba(255,215,110,.5);
+  color:var(--gold-hi);font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s var(--ease)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:760px){
+  .admin{flex-direction:column}
+  .side{width:100%;height:auto;position:static;padding:14px 12px;gap:8px;border-right:0;border-bottom:1px solid rgba(255,215,110,.16)}
+  .brand{padding:2px 6px 6px;font-size:15px}
+  .nav{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:2px}
+  .nav button{width:auto;flex:none;padding:9px 12px;font-size:13px}
+  .side-foot{flex-direction:row;padding-top:8px}
+  .main{padding:20px 14px 50px}
+  .row{flex-wrap:wrap}
+  .row .url{max-width:100%;flex-basis:100%;padding-left:40px}
+  .two{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="admin">
+  <aside class="side">
+    <div class="brand"><span class="crown">♛</span> 管理后台</div>
+    <nav class="nav" id="nav">
+      <button data-view="seo"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>SEO 设置</button>
+      <button data-view="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg>个人资料</button>
+      <button data-view="buttons" class="active"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>按钮管理</button>
+      <button data-view="files"><svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>文件管理</button>
+      <button data-view="music"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>音乐设置</button>
+      <button data-view="password"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>修改密码</button>
+    </nav>
+    <div class="side-foot">
+      <button id="viewFront"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5H5V6h5"/></svg>查看前台</button>
+      <button class="logout" id="logout"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H8"/></svg>退出</button>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <svg class="grid-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <h1 id="viewTitle">按钮管理</h1>
+      <span class="sub">本地静态后台 · 保存即生效</span>
+    </div>
+
+    <!-- 按钮管理 -->
+    <section class="view active" id="view-buttons">
+      <div id="catList"></div>
+      <div class="actions">
+        <button class="btn" id="addCat">＋ 添加分类</button>
+        <button class="btn primary" id="saveButtons">保存所有按钮</button>
+      </div>
+    </section>
+
+    <!-- SEO 设置 -->
+    <section class="view" id="view-seo">
+      <div class="card">
+        <div class="card-head"><h2>SEO 设置</h2><span class="note">作用于主页标题与搜索摘要</span></div>
+        <div class="field"><label>页面标题</label><input id="seoTitle" /></div>
+        <div class="field"><label>页面描述</label><textarea id="seoDesc"></textarea></div>
+        <div class="field"><label>关键词</label><input id="seoKeys" /></div>
+        <div class="actions"><button class="btn primary" id="saveSeo">保存 SEO</button></div>
+      </div>
+    </section>
+
+    <!-- 个人资料 -->
+    <section class="view" id="view-profile">
+      <div class="card">
+        <div class="card-head"><h2>个人资料</h2><span class="note">主页头像、昵称与署名</span></div>
+        <div class="two">
+          <div class="field"><label>昵称</label><input id="pfName" /></div>
+          <div class="field"><label>头像文字（无图片时显示）</label><input id="pfText" maxlength="4" /></div>
+        </div>
+        <div class="field"><label>头像图片地址（留空保持当前头像）</label><input id="pfAvatar" /></div>
+        <div class="actions" style="margin:0 0 18px">
+          <button class="btn" id="pickAvatar">上传头像图片</button>
+          <button class="btn" id="resetAvatar">恢复默认头像</button>
+          <input type="file" id="avatarFile" accept="image/*" hidden />
+        </div>
+        <div class="two">
+          <div class="field"><label>显示域名（留空自动显示当前域名）</label><input id="pfDomain" /></div>
+          <div class="field"><label>技术支持署名</label><input id="pfSupport" /></div>
+        </div>
+        <div class="actions"><button class="btn primary" id="saveProfile">保存资料</button></div>
+      </div>
+    </section>
+
+    <!-- 文件管理 -->
+    <section class="view" id="view-files">
+      <div class="card">
+        <div class="card-head"><h2>文件管理</h2><span class="note">图片保存在当前浏览器本地存储</span></div>
+        <div class="actions" style="margin:0 0 16px">
+          <button class="btn" id="upFile">上传图片</button>
+          <input type="file" id="fileInput" accept="image/*" multiple hidden />
+        </div>
+        <div class="files" id="fileList"></div>
+        <div class="field" style="margin-top:16px"><div class="hint">静态托管不支持写入服务器文件；此处上传的图片以数据形式存在本机浏览器。更换背景音乐请直接覆盖仓库中的 bgm.mp3。</div></div>
+      </div>
+    </section>
+
+    <!-- 音乐设置 -->
+    <section class="view" id="view-music">
+      <div class="card">
+        <div class="card-head"><h2>音乐设置</h2><span class="note">作用于主页悬浮播放器</span></div>
+        <div class="field"><label>音量 <span id="volVal"></span></label><input type="range" class="range" id="musVol" min="0" max="1" step="0.05" /></div>
+        <div class="field"><label>播放器曲名</label><input id="musTitle" /></div>
+        <div class="switch-row"><span>显示悬浮播放器</span><label class="switch"><input type="checkbox" id="musShow" /><i></i></label></div>
+        <div class="switch-row"><span>2 秒后自动缩为贴边圆盘</span><label class="switch"><input type="checkbox" id="musMini" /><i></i></label></div>
+        <div class="actions"><button class="btn primary" id="saveMusic">保存音乐设置</button></div>
+      </div>
+    </section>
+
+    <!-- 修改密码 -->
+    <section class="view" id="view-password">
+      <div class="card">
+        <div class="card-head"><h2>修改密码</h2></div>
+        <div class="field"><label>当前密码</label><input id="pwdOld" type="password" autocomplete="off" spellcheck="false" /></div>
+        <div class="field"><label>新密码</label><input id="pwdNew" type="password" autocomplete="off" spellcheck="false" /></div>
+        <div class="field"><label>确认新密码</label><input id="pwdNew2" type="password" autocomplete="off" spellcheck="false" /></div>
+        <div class="actions"><button class="btn primary" id="savePwd">保存新密码</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 编辑弹窗 -->
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="box" id="modalBox">
+    <h3 id="modalTitle">编辑</h3>
+    <div id="modalFields"></div>
+    <div class="actions" style="justify-content:flex-end">
+      <button class="btn" id="modalCancel">取消</button>
+      <button class="btn primary" id="modalOk">确定</button>
+    </div>
+  </div>
+</div>
+<!-- 密码门禁（无任何提示文字） -->
+<div class="gate" id="gate" aria-hidden="true">
+  <div class="box" id="gateBox">
+    <div class="crown" aria-hidden="true">♛</div>
+    <input id="gatePwd" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="密码" />
+    <button class="btn primary" id="gateOk" type="button">进入</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- 与主页共用同一套本地配置 ---------- */
+const CFG_KEY = "xinfan_admin_cfg";
+const PWD_KEY = "xinfan_admin_pwd";
+const AUTH_KEY = "xinfan_admin_auth";
+const ICON_KEYS = ["globe","wechat","users","link","mail","chat","heart","code","play","star","book","shield"];
+const ICON_SVG = {
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18"/>',
+  wechat:'<path d="M9.5 3.2C5.5 3.2 2.2 6 2.2 9.5c0 1.9 1 3.6 2.6 4.8L4.3 16.5l2.6-1.4c.8.2 1.7.3 2.6.3h.5"/><path d="M21.8 15c0-2.9-2.8-5.2-6.3-5.2S9.2 12.1 9.2 15s2.8 5.2 6.3 5.2c.8 0 1.5-.1 2.2-.3l2.5 1.3-.6-2.2"/>',
+  users:'<path d="M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  mail:'<rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="M3 6l9 6.5L21 6"/>',
+  chat:'<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8A8.5 8.5 0 0 1 12 20a9 9 0 0 1-4-1L3 20l1-4.3A8.5 8.5 0 0 1 3.5 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5z"/>',
+  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.7-7.5 1.1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
+  code:'<path d="M8 6l-6 6 6 6M16 6l6 6-6 6M13.5 4l-3 16"/>',
+  play:'<circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4V8z"/>',
+  star:'<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3z"/>',
+  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
+};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF = {
+  seo: { title:"", description:"永久发布页", keywords:"" },
+  profile: { name:"鑫凡", avatar:"", avatarText:"鑫", domain:"", support:"凡星科技" },
+  buttons: [{cat:"常用入口",items:[
+    {title:"进入最新官网",url:"./website.html",icon:"globe"},
+    {title:"关注微信公众号",url:"./wechat.html",icon:"wechat"},
+    {title:"加入官方 QQ 群",url:"./qqgroup.html",icon:"users"}
+  ]}],
+  files: [],
+  music: { volume:0.7, title:"Watch Me Work", show:true, autoMini:true }
+};
+let CFG = (() => {
+  try {
+    const c = JSON.parse(localStorage.getItem(CFG_KEY) || "null");
+    if (!c || typeof c !== "object") return JSON.parse(JSON.stringify(DEF));
+    return {
+      seo: Object.assign({}, DEF.seo, c.seo || {}),
+      profile: Object.assign({}, DEF.profile, c.profile || {}),
+      buttons: Array.isArray(c.buttons) && c.buttons.length ? c.buttons : structuredClone(DEF.buttons),
+      files: Array.isArray(c.files) ? c.files : [],
+      music: Object.assign({}, DEF.music, c.music || {})
+    };
+  } catch(e) { return JSON.parse(JSON.stringify(DEF)); }
+})();
+const save = (msg) => {
+  try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch(e) { toast("本地存储空间不足，保存失败"); return false; }
+  if (msg) toast(msg);
+  return true;
+};
+let tt = 0;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+/* ---------- 门禁（密码旁无任何提示） ---------- */
+const gate = document.getElementById("gate"), gateBox = document.getElementById("gateBox");
+const gatePwd = document.getElementById("gatePwd");
+let authed = false;
+try { authed = sessionStorage.getItem(AUTH_KEY) === "1"; } catch(e) {}
+if (authed) gate.classList.remove("open");
+else { gate.classList.add("open"); gate.setAttribute("aria-hidden","false"); setTimeout(()=>gatePwd.focus(),80); }
+function tryGate() {
+  let pwd = "Rjfb68";
+  try { pwd = localStorage.getItem(PWD_KEY) || "Rjfb68"; } catch(e) {}
+  if (gatePwd.value === pwd) {
+    authed = true;
+    try { sessionStorage.setItem(AUTH_KEY, "1"); } catch(e) {}
+    gate.classList.remove("open"); gate.setAttribute("aria-hidden","true"); gatePwd.value = "";
+  } else {
+    gateBox.classList.remove("shake"); void gateBox.offsetWidth; gateBox.classList.add("shake");
+    gatePwd.value = ""; gatePwd.focus();
+  }
+}
+document.getElementById("gateOk").addEventListener("click", tryGate);
+gatePwd.addEventListener("keydown", e => { if (e.key === "Enter") tryGate(); });
+
+/* ---------- 侧栏切换 ---------- */
+const TITLES = {seo:"SEO 设置",profile:"个人资料",buttons:"按钮管理",files:"文件管理",music:"音乐设置",password:"修改密码"};
+document.getElementById("nav").addEventListener("click", e => {
+  const b = e.target.closest("button[data-view]"); if (!b) return;
+  const v = b.dataset.view;
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll(".view").forEach(x => x.classList.toggle("active", x.id === "view-" + v));
+  document.getElementById("viewTitle").textContent = TITLES[v] || "";
+});
+document.getElementById("viewFront").addEventListener("click", () => location.href = "./index.html");
+document.getElementById("logout").addEventListener("click", () => {
+  try { sessionStorage.removeItem(AUTH_KEY); } catch(e) {}
+  location.href = "./index.html";
+});
+
+/* ---------- 通用弹窗 ---------- */
+const modal = document.getElementById("modal"), modalBox = document.getElementById("modalBox");
+const modalTitle = document.getElementById("modalTitle"), modalFields = document.getElementById("modalFields");
+let modalOK = null;
+function openModal(title, fields, onOK) {
+  modalTitle.textContent = title;
+  modalFields.innerHTML = fields.map(f => `
+    <div class="field"><label>${esc(f.label)}</label>
+      ${f.type === "select"
+        ? `<select data-k="${f.key}">${f.options.map(o => `<option value="${esc(o)}" ${o === f.value ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`
+        : `<input data-k="${f.key}" type="${f.type || "text"}" value="${esc(f.value || "")}" ${f.type === "password" ? 'autocomplete="off" spellcheck="false"' : ""} />`}
+    </div>`).join("");
+  modalOK = onOK;
+  modal.classList.add("open"); modal.setAttribute("aria-hidden","false");
+  const first = modalFields.querySelector("input,select"); if (first) setTimeout(()=>first.focus(),50);
+}
+function closeModal() { modal.classList.remove("open"); modal.setAttribute("aria-hidden","true"); modalOK = null; }
+document.getElementById("modalCancel").addEventListener("click", closeModal);
+modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+document.getElementById("modalOk").addEventListener("click", () => {
+  if (!modalOK) return;
+  const vals = {};
+  modalFields.querySelectorAll("[data-k]").forEach(el => vals[el.dataset.k] = el.value.trim());
+  if (modalOK(vals) !== false) closeModal();
+});
+modalFields.addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("modalOk").click();
+});
+
+/* ---------- 按钮管理 ---------- */
+const catList = document.getElementById("catList");
+function renderCats() {
+  catList.innerHTML = CFG.buttons.map((g, gi) => `
+    <div class="card">
+      <div class="card-head">
+        <h2>📁 ${esc(g.cat)}</h2>
+        <div class="ops">
+          <button class="mini-btn" data-act="editcat" data-g="${gi}" title="编辑分类"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4zM13 7l4 4"/></svg></button>
+          <button class="mini-btn del" data-act="delcat" data-g="${gi}" title="删除分类"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+        </div>
+      </div>
+      ${(g.items || []).map((l, li) => `
+        <div class="row">
+          <div class="ico"><svg viewBox="0 0 24 24">${ICON_SVG[l.icon] || ICON_SVG.link}</svg></div>
+          <div class="label">${esc(l.title)}</div>
+          <div class="url">${esc(l.url)}</div>
+          <div class="ops">
+            <button class="mini-btn" data-act="editlink" data-g="${gi}" data-i="${li}" title="编辑链接"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16v4zM13 7l4 4"/></svg></button>
+            <button class="mini-btn del" data-act="dellink" data-g="${gi}" data-i="${li}" title="删除链接"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+          </div>
+        </div>`).join("") || '<div class="note" style="padding:8px 4px;font-size:12px;color:var(--muted)">暂无链接</div>'}
+      <div class="actions"><button class="btn" data-act="addlink" data-g="${gi}">＋ 添加链接</button></div>
+    </div>`).join("");
+}
+catList.addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const gi = +b.dataset.g, li = +b.dataset.i, act = b.dataset.act;
+  if (act === "editcat") {
+    openModal("编辑分类", [{label:"分类名称",key:"cat",value:CFG.buttons[gi].cat}], v => {
+      if (!v.cat) return false; CFG.buttons[gi].cat = v.cat; renderCats();
+    });
+  } else if (act === "delcat") {
+    if (CFG.buttons.length <= 1) return toast("至少保留一个分类");
+    if (CFG.buttons.splice(gi, 1)) renderCats();
+  } else if (act === "addlink") {
+    openModal("添加链接", [
+      {label:"按钮名称",key:"title",value:""},
+      {label:"链接地址",key:"url",value:""},
+      {label:"图标",key:"icon",type:"select",options:ICON_KEYS,value:"link"}
+    ], v => {
+      if (!v.title || !v.url) { toast("名称和地址不能为空"); return false; }
+      (CFG.buttons[gi].items = CFG.buttons[gi].items || []).push({title:v.title,url:v.url,icon:v.icon});
+      renderCats();
+    });
+  } else if (act === "editlink") {
+    const l = CFG.buttons[gi].items[li];
+    openModal("编辑链接", [
+      {label:"按钮名称",key:"title",value:l.title},
+      {label:"链接地址",key:"url",value:l.url},
+      {label:"图标",key:"icon",type:"select",options:ICON_KEYS,value:l.icon || "link"}
+    ], v => {
+      if (!v.title || !v.url) { toast("名称和地址不能为空"); return false; }
+      Object.assign(l, {title:v.title,url:v.url,icon:v.icon}); renderCats();
+    });
+  } else if (act === "dellink") {
+    CFG.buttons[gi].items.splice(li, 1); renderCats();
+  }
+});
+document.getElementById("addCat").addEventListener("click", () => {
+  openModal("添加分类", [{label:"分类名称",key:"cat",value:""}], v => {
+    if (!v.cat) return false;
+    CFG.buttons.push({cat:v.cat, items:[]}); renderCats();
+  });
+});
+document.getElementById("saveButtons").addEventListener("click", () => save("按钮已保存，返回前台刷新生效"));
+renderCats();
+
+/* ---------- SEO / 个人资料 / 音乐 表单 ---------- */
+function fillForm() {
+  document.getElementById("seoTitle").value = CFG.seo.title || "";
+  document.getElementById("seoDesc").value = CFG.seo.description || "";
+  document.getElementById("seoKeys").value = CFG.seo.keywords || "";
+  document.getElementById("pfName").value = CFG.profile.name || "";
+  document.getElementById("pfText").value = CFG.profile.avatarText || "";
+  document.getElementById("pfAvatar").value = CFG.profile.avatar && !CFG.profile.avatar.startsWith("data:") ? CFG.profile.avatar : "";
+  document.getElementById("pfDomain").value = CFG.profile.domain || "";
+  document.getElementById("pfSupport").value = CFG.profile.support || "";
+  document.getElementById("musVol").value = CFG.music.volume ?? 0.7;
+  document.getElementById("volVal").textContent = Math.round((CFG.music.volume ?? 0.7) * 100) + "%";
+  document.getElementById("musTitle").value = CFG.music.title || "";
+  document.getElementById("musShow").checked = CFG.music.show !== false;
+  document.getElementById("musMini").checked = CFG.music.autoMini !== false;
+}
+fillForm();
+document.getElementById("musVol").addEventListener("input", e => {
+  document.getElementById("volVal").textContent = Math.round(e.target.value * 100) + "%";
+});
+document.getElementById("saveSeo").addEventListener("click", () => {
+  CFG.seo = {
+    title: document.getElementById("seoTitle").value.trim(),
+    description: document.getElementById("seoDesc").value.trim(),
+    keywords: document.getElementById("seoKeys").value.trim()
+  };
+  save("SEO 设置已保存");
+});
+document.getElementById("saveProfile").addEventListener("click", () => {
+  const avUrl = document.getElementById("pfAvatar").value.trim();
+  CFG.profile = Object.assign({}, CFG.profile, {
+    name: document.getElementById("pfName").value.trim() || "鑫凡",
+    avatarText: document.getElementById("pfText").value.trim() || "鑫",
+    avatar: avUrl || CFG.profile.avatar || "",
+    domain: document.getElementById("pfDomain").value.trim(),
+    support: document.getElementById("pfSupport").value.trim()
+  });
+  save("个人资料已保存");
+});
+const readImg = (file, cb) => {
+  if (!file || !file.type.startsWith("image/")) return toast("请选择图片文件");
+  if (file.size > 400 * 1024) return toast("图片不能超过 400KB");
+  const r = new FileReader();
+  r.onload = () => cb(r.result);
+  r.readAsDataURL(file);
+};
+document.getElementById("pickAvatar").addEventListener("click", () => document.getElementById("avatarFile").click());
+document.getElementById("avatarFile").addEventListener("change", e => {
+  const f = e.target.files[0];
+  readImg(f, data => {
+    CFG.profile.avatar = data;
+    document.getElementById("pfAvatar").value = "";
+    save("头像已更新，保存资料后前台生效");
+  });
+  e.target.value = "";
+});
+document.getElementById("resetAvatar").addEventListener("click", () => {
+  CFG.profile.avatar = ""; save("已恢复默认头像");
+});
+document.getElementById("saveMusic").addEventListener("click", () => {
+  CFG.music = {
+    volume: parseFloat(document.getElementById("musVol").value) || 0,
+    title: document.getElementById("musTitle").value.trim() || "Watch Me Work",
+    show: document.getElementById("musShow").checked,
+    autoMini: document.getElementById("musMini").checked
+  };
+  save("音乐设置已保存");
+});
+
+/* ---------- 文件管理（本地图片资源） ---------- */
+const fileList = document.getElementById("fileList");
+function renderFiles() {
+  fileList.innerHTML = CFG.files.map((f, i) => `
+    <div class="file">
+      <img src="${esc(f.data)}" alt="${esc(f.name)}" />
+      <div class="fn" title="${esc(f.name)}">${esc(f.name)}</div>
+      <div class="fs">${(f.size / 1024).toFixed(0)} KB</div>
+      <div class="ops">
+        <button data-act="use" data-i="${i}">设为头像</button>
+        <button data-act="copy" data-i="${i}">复制</button>
+        <button class="del" data-act="del" data-i="${i}">删除</button>
+      </div>
+    </div>`).join("") || '<div class="note" style="font-size:12px;color:var(--muted)">暂无已上传图片</div>';
+}
+fileList.addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const i = +b.dataset.i, f = CFG.files[i];
+  if (b.dataset.act === "use") {
+    CFG.profile.avatar = f.data; fillForm(); save("已设为头像，保存资料后前台生效");
+  } else if (b.dataset.act === "copy") {
+    if (navigator.clipboard) navigator.clipboard.writeText(f.data).then(()=>toast("已复制图片地址")).catch(()=>toast("复制失败"));
+    else toast("当前环境不支持复制");
+  } else if (b.dataset.act === "del") {
+    CFG.files.splice(i, 1); save("已删除");
+  }
+});
+document.getElementById("upFile").addEventListener("click", () => document.getElementById("fileInput").click());
+document.getElementById("fileInput").addEventListener("change", e => {
+  const arr = [...e.target.files];
+  let pending = arr.length;
+  if (!pending) return;
+  arr.forEach(file => readImg(file, data => {
+    const total = CFG.files.reduce((s, x) => s + (x.size || 0), 0) + file.size;
+    if (total > 2.2 * 1024 * 1024) return toast("本地图片总量超过 2.2MB，请删除部分后重试");
+    CFG.files.unshift({ name:file.name, size:file.size, data });
+    if (--pending === 0) { save("图片已保存到本地"); renderFiles(); }
+  }));
+  e.target.value = "";
+});
+renderFiles();
+
+/* ---------- 修改密码（旁边不展示提示） ---------- */
+document.getElementById("savePwd").addEventListener("click", () => {
+  const oldV = document.getElementById("pwdOld").value;
+  const newV = document.getElementById("pwdNew").value;
+  const newV2 = document.getElementById("pwdNew2").value;
+  let cur = "Rjfb68";
+  try { cur = localStorage.getItem(PWD_KEY) || "Rjfb68"; } catch(e) {}
+  if (oldV !== cur || newV.length < 4 || newV !== newV2) {
+    const box = document.querySelector("#view-password .box") || document.querySelector("#view-password .card");
+    box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+    ["pwdOld","pwdNew","pwdNew2"].forEach(id => document.getElementById(id).value = "");
+    return;
+  }
+  try { localStorage.setItem(PWD_KEY, newV); } catch(e) {}
+  ["pwdOld","pwdNew","pwdNew2"].forEach(id => document.getElementById(id).value = "");
+  toast("密码已更新");
+});
+</script>
+</body>
+</html>
