@@ -269,9 +269,10 @@ button{cursor:pointer}
 <div class="toast" id="toast"></div>
 
 <script>
+(function(){var _S=["78696e66616e2e7077642e76327c","32393639363734346635316366613061323539643633373164663237633066366430663936656137623266623133333439393333353834313138343134653564","78696e66616e5f7077645f68","30",""],_d=i=>{var s=_S[i],o="";for(var j=0;j<s.length;j+=2)o+=String.fromCharCode(parseInt(s.substr(j,2),16));return o};window._0x1=(()=>{ const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]; const A=_d(0), I=_d(1), P=_d(2); const U=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]; const R=(x,r)=>(x>>>r)|(x<<(32-r)); const H=s=>{ const B=new TextEncoder().encode(s), L=B.length, N=Math.ceil((L+9)/64); const M=new Uint32Array(N*16); for(let i=0;i<L;i++) M[i>>2]|=B[i]<<((3-(i&3))*8); M[L>>2]|=0x80<<((3-(L&3))*8); M[N*16-2]=Math.floor(L*8/4294967296); M[N*16-1]=L*8; const V=U.slice(); for(let o=0;o<N*16;o+=16){ const W=new Uint32Array(64); for(let j=0;j<16;j++) W[j]=M[o+j]; for(let j=16;j<64;j++) W[j]=(R(W[j-15],7)^R(W[j-15],18)^(W[j-15]>>>3))+W[j-7]+(R(W[j-2],17)^R(W[j-2],19)^(W[j-2]>>>10))+W[j-16]|0; let a=V[0],b=V[1],c=V[2],d=V[3],e=V[4],f=V[5],g=V[6],h=V[7]; for(let j=0;j<64;j++){ const S=R(e,6)^R(e,11)^R(e,25), C=(e&f)^(~e&g); const T=(h+S+C+K[j]+W[j])|0; const Q=R(a,2)^R(a,13)^R(a,22), J=(a&b)^(a&c)^(b&c); h=g;g=f;f=e;e=(d+T)|0;d=c;c=b;b=a;a=(T+(Q+J|0))|0; } V[0]=(V[0]+a)|0;V[1]=(V[1]+b)|0;V[2]=(V[2]+c)|0;V[3]=(V[3]+d)|0; V[4]=(V[4]+e)|0;V[5]=(V[5]+f)|0;V[6]=(V[6]+g)|0;V[7]=(V[7]+h)|0; } return V.map(x=>(x>>>0).toString(16).padStart(8,_d(3))).join(_d(4)); }; const G=()=>{try{return localStorage.getItem(P)||I;}catch(e){return I;}}; return { c:v=>H(A+String(v||_d(4)))===G(), s:v=>{try{localStorage.setItem(P,H(A+String(v||_d(4))));}catch(e){}} }; })();})();
+
 /* ---------- 与主页共用同一套本地配置 ---------- */
 const CFG_KEY = "xinfan_admin_cfg";
-const PWD_KEY = "xinfan_admin_pwd";
 const AUTH_KEY = "xinfan_admin_auth";
 const ICON_KEYS = ["globe","wechat","users","link","mail","chat","heart","code","play","star","book","shield"];
 const ICON_SVG = {
@@ -333,9 +334,7 @@ try { authed = sessionStorage.getItem(AUTH_KEY) === "1"; } catch(e) {}
 if (authed) gate.classList.remove("open");
 else { gate.classList.add("open"); gate.setAttribute("aria-hidden","false"); setTimeout(()=>gatePwd.focus(),80); }
 function tryGate() {
-  let pwd = "Rjfb68";
-  try { pwd = localStorage.getItem(PWD_KEY) || "Rjfb68"; } catch(e) {}
-  if (gatePwd.value === pwd) {
+  if (window._0x1 && window._0x1.c(gatePwd.value)) {
     authed = true;
     try { sessionStorage.setItem(AUTH_KEY, "1"); } catch(e) {}
     gate.classList.remove("open"); gate.setAttribute("aria-hidden","true"); gatePwd.value = "";
@@ -575,15 +574,13 @@ document.getElementById("savePwd").addEventListener("click", () => {
   const oldV = document.getElementById("pwdOld").value;
   const newV = document.getElementById("pwdNew").value;
   const newV2 = document.getElementById("pwdNew2").value;
-  let cur = "Rjfb68";
-  try { cur = localStorage.getItem(PWD_KEY) || "Rjfb68"; } catch(e) {}
-  if (oldV !== cur || newV.length < 4 || newV !== newV2) {
+  if (!window._0x1 || !window._0x1.c(oldV) || newV.length < 4 || newV !== newV2) {
     const box = document.querySelector("#view-password .box") || document.querySelector("#view-password .card");
     box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
     ["pwdOld","pwdNew","pwdNew2"].forEach(id => document.getElementById(id).value = "");
     return;
   }
-  try { localStorage.setItem(PWD_KEY, newV); } catch(e) {}
+  window._0x1.s(newV);
   ["pwdOld","pwdNew","pwdNew2"].forEach(id => document.getElementById(id).value = "");
   toast("密码已更新");
 });
